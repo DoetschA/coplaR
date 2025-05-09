@@ -92,11 +92,12 @@ handleParticipantData <- function(participantData, participantDB_file, action = 
                               as.character(length(registeredIDs)), 
                               " studyIDs that were already registered.")
     
-    overlap_old <- dbPart[dbPart$study_id %in% registeredIDs,]
-    overlap_new <- participantData[participantData$study_id %in% registeredIDs,]
-    for(i in 1:length(registeredIDs)){
+    for(id in registeredIDs){
       # direct compare
-      overlap_diff[i,] <- diffWithNA(overlap_old[i,], overlap_new[i,])
+      overlap_diff[i, ] <- diffWithNA(
+        overlap_old[overlap_old$study_id == id, ],
+        overlap_new[overlap_new$study_id == id, ]
+      )
       
       # report differences
       if(any(overlap_diff[i,])){
