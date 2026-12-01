@@ -164,7 +164,7 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
       geom_circle() +
       scale_fill_manual(values = useColor, na.value = "white") +
       # add text
-      geom_text(size = 2, aes(color = !!sym(show),)) +
+      geom_text(size = 2.5, aes(color = !!sym(show),)) +
       scale_color_manual(values = fontColor) + 
       # set axes
       scale_x_continuous(breaks = 1:ncol, labels = levels(emptyRack$posCol)) +

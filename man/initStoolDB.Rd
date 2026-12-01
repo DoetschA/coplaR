@@ -19,6 +19,8 @@ initStoolDB(
 )
 }
 \arguments{
+\item{participantDataFile}{path to file storing participant data}
+
 \item{tubeDataFile}{path to file storing tube data}
 
 \item{rackDataFile}{path to file storing rack (=box) metadata}
@@ -38,8 +40,6 @@ initStoolDB(
 \item{tubepos_levels}{possible tube positions in rack}
 
 \item{rackpos_levels}{possible rack positions in the freezer rack}
-
-\item{particpantDataFile}{path to file storing participant data}
 }
 \description{
 Checks if DB files are already present under the specified file names.

@@ -24,6 +24,9 @@ handleParticipantData(
 list of report messages
 }
 \description{
+Version 1.1
+}
+\details{
 Compares participant data from REDCap with current DB.
 There are several options for handling the data:
 *check:  data are only compared and potential errors are reported

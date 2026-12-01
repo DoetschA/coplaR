@@ -1,0 +1,27 @@
+#0. write function with documentation
+  Documentation uses: #'
+  Documentation parameters:
+    @param color_count Number of colors to choose for palette.
+    @importFrom RColorBrewer brewer.pal brewer.pal.info
+    @return palette
+    @export # DO NOT FORGET, otherwise it's not included in the namespace
+    @examples
+
+  # maybe remove package first
+  remove.packages("coplaR")
+
+#1. load libraries
+  library("devtools")
+  library(roxygen2)
+  #detach(package:MaxR, unload=T)
+
+#2. process documentation
+  setwd("/data/PBE/COPLANT/coplaR/")
+  document()
+
+#3. (re)install updated package
+  setwd("/data/PBE/COPLANT/")
+  install("coplaR")
+
+#4. load library for testing
+  library("coplaR")

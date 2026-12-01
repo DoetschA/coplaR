@@ -17,7 +17,7 @@ readRackscanData <- function(rackScanPath){
     _[[1]] |> as.character()
   
   # search for rack scans
-  rackFileList <- list.files(rackScanPath)
+  rackFileList <- list.files(rackScanPath, pattern = ".*csv")
   
   # initialize rack data matrix
   allRacksData <- data.frame(
@@ -30,7 +30,7 @@ readRackscanData <- function(rackScanPath){
   # import rack data
   for(scanFile in rackFileList){
     # determine position of header line
-    fileLines <- readLines(file.path(rackScanPath, scanFile), encoding = "UTF-8")
+    fileLines <- readLines(file.path(rackScanPath, scanFile), encoding = "latin-1")# UTF-8")
     skipLines <- grep("^Tube", fileLines) - 1
     
     # import rack data

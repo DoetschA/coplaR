@@ -1,0 +1,134 @@
+#' Combined function for checking and updating participant data with new imports
+#' 
+#' Compares participant data from REDCap with current DB.
+#' There are several options for handling the data:
+#' *check:  data are only compared and potential errors are reported
+#' *add:  data are compared and error-free new data are added to the DB
+#' *update: (NOT IMPLEMENTED) existing data that may have changed is updated
+#' @param participantData data.frame storing the participant data
+#' @param dbParticipantData path to file with participant data
+#' @param action can be "check" (default), "add" or "update"
+#' @param study_phase can be added to mark data from different phases; either "pilot" or "main" (default)
+#' @return list of report messages
+#' @seealso [readREDCapCSV(), tubeDataFromParticipantData()]
+#' @export
+#' @examples
+#' # read data
+#' pilotData <- readREDCapCSV(pilotStudyFile, dateformat = "%d.%M.%Y %H:%M")
+#' 
+#' # create tube list
+#' pilotTubes <- tubeDataFromParticipantData(pilotData)
+#' 
+#' # read data
+#' pilotData.report <- handleParticipantData(pilotData, participantDataFile, action = "check")
+#' pilotData.report
+#'  
+
+# multi-purpose function to handle new particpant data
+handleParticipantData <- function(participantData, dbParticipantData, action = "check", study_phase = "main"){
+  
+  # reporting list
+  report_list <- character()  
+  di <- 1
+  report_list[di] <- paste0(nrow(participantData), 
+                            " participant data entries found.")
+  
+  # filename for backup
+  backupFile <- paste0(dbParticipantData, ".", 
+                       format(Sys.time(), "%Y%m%d%H%M%S")) 
+  
+  # check action option
+  if(!(action %in% c("check", "add", "update")) ){
+    stop("Please use one of these actions: \"check\", \"add\", \"update\"!")
+  }
+  
+  # load database of participant data
+  dbPart <- readRDS(dbParticipantData)
+  
+  # compare new data with database
+  missing_columns <- !(colnames(dbPart) %in% colnames(participantData))
+  names(missing_columns) <- colnames(dbPart)
+  column_mask <- missing_columns | TRUE
+  column_mask[c("study_phase", "water_content_1", "water_content_2")] <- FALSE
+  missing_essential <- missing_columns & column_mask
+  
+  if(missing_columns["study_phase"]){
+    participantData$study_phase <- study_phase
+  }
+  if(missing_columns["water_content_1"]){
+    participantData$water_content_1 <- NA
+  }
+  if(missing_columns["water_content_2"]){
+    participantData$water_content_2 <- NA
+  }
+  if(any(missing_essential)){
+    stop(paste0("Input data is missing the essential column \"", 
+                names(missing_essential[missing_essential]),
+                "\"."))
+  }
+  
+  # check study IDs for duplicates
+  registeredIDs <- intersect(dbPart$study_id, participantData$study_id)
+  overlap_diff <- matrix(as.logical(NA), 
+                         nrow = length(registeredIDs),
+                         ncol = ncol(dbPart))
+  colnames(overlap_diff) <- colnames(dbPart)
+  
+  # loop all duplicate entries
+  if(length(registeredIDs) > 0){
+    # report duplicate studyIDs
+    di <- di + 1
+    report_list[di] <- paste0("Found ",
+                              as.character(length(registeredIDs)), 
+                              " studyIDs that were already registered.")
+    
+    overlap_old <- dbPart[dbPart$study_id %in% registeredIDs,]
+    overlap_new <- participantData[participantData$study_id %in% registeredIDs,]
+    for(i in 1:length(registeredIDs)){
+      # direct compare
+      overlap_diff[i,] <- diffWithNA(overlap_old[i,], overlap_new[i,])
+      
+      # report differences
+      if(any(overlap_diff[i,])){
+        di <- di + 1
+        report_list[di] <- paste0("Differences found for studyID ", 
+                                  registeredIDs[i], ": ",
+                                  paste0("(",colnames(overlap_old)[overlap_diff[i,]],
+                                         ",",overlap_old[i, overlap_diff[i,]],
+                                         ",",overlap_new[i, overlap_diff[i,]],
+                                         ")")
+        )
+      } else {
+        # di <- di + 1
+        # report_list[di] <- "No differences found for previously registered studyIDs."
+      }
+    }
+  } else {
+    di <- di + 1
+    report_list[di] <- "No previously registered studyIDs found."
+  }
+  
+  # handle data according to action
+  if(action == "check"){
+    # only report but otherwise do nothing
+    
+  } else if(action == "add"){
+    # add new data entries but don't overwrite existing ones
+    
+    # backup existing database
+    system2("cp", paste(dbParticipantData, backupFile))
+    
+    # combine data and save new database
+    participantData <- participantData[!(participantData$study_id %in% registeredIDs), ]
+    joinedData <- rbind(dbPart,
+                        participantData)
+    saveRDS(joinedData, dbParticipantData)
+    di <- di + 1
+    report_list[di] <- paste0("Adding ", nrow(participantData), " new data entries to DB.")
+    
+  } else if(action == "update"){
+    # update field that have change using the new values
+    warning("Updating is not implemented yet!")
+  }
+  return(report_list)
+}

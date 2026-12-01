@@ -20,15 +20,16 @@ readREDCapCSV <- function(REDCap_file, dateformat = "%Y-%m-%d %H:%M"){
                     sep = ",", 
                     stringsAsFactors = F,
                     header = T,
-                    encoding = "Latin-1") %>% 
+                    encoding = "UTF-8") %>% 
     filter(!is.na(bsp_f_07_bc_id) # eliminate entries that don't have a blue tube (i.e. no tubes)
     )
   
   # encoding might include a BOM, which can be read by R under windows.
   # make sure that the BOM will not become part of the column name
-  if(colnames(raw)[1] %in% c("X.U.FEFF.record_id", "Ã¯..record_id", "ï»¿..record_id")){
+  if(colnames(raw)[1] %in% c("X.U.FEFF.record_id")){# , "ï..record_id", "﻿..record_id")){
     colnames(raw)[1] <- "record_id"  
   }
+  
   
   # parse data
   parsed <- raw %>% 
@@ -59,11 +60,11 @@ readREDCapCSV <- function(REDCap_file, dateformat = "%Y-%m-%d %H:%M"){
            starts_with("proc")
     ) %>%
     # include additional variables for later use
-    mutate(sample_weight   = as.numeric(rep(NA, nrow(raw))),
-           pH_value        = as.numeric(rep(NA, nrow(raw))),
-           pH_temperature  = as.numeric(rep(NA, nrow(raw))),
-           water_content_1 = as.numeric(rep(NA, nrow(raw))),
-           water_content_2 = as.numeric(rep(NA, nrow(raw))))
+    mutate(sample_weight   = NA*numeric(length = nrow(raw)),
+           pH_value        = NA*numeric(length = nrow(raw)),
+           pH_temperature  = NA*numeric(length = nrow(raw)),
+           water_content_1 = NA*numeric(length = nrow(raw)),
+           water_content_2 = NA*numeric(length = nrow(raw)))
   
   return(parsed)    
 }

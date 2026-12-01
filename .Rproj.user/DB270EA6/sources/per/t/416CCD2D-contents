@@ -1,0 +1,53 @@
+#' plots content of a micronic rack from rackdata
+#' 
+#' Displays tubes in Micronic racks in a 48-tube rack format, usually parsed with readRackscanData.
+#' @param rackData data.frame with rack data, should contain only one rack at a time
+#' @return data.frame with the parsed data
+#' @seealso [readRackscanData()]
+#' @export
+#' 
+  
+plotRacks <- function(rackData){
+  statusColor <- c("green", "red", "orange")
+  
+  nrow = 6
+  ncol = 8
+  
+  posRow <- factor(substr(rackData$Tube.Position, 1, 1), levels = LETTERS[1:nrow])
+  posCol <- factor(substr(rackData$Tube.Position, 2, 2), levels = 1:ncol)
+  posRowNum <- as.integer(posRow)
+  posColNum <- as.integer(posCol)
+  
+  check <- rackData$studyID %in% c("not_found", "multiple")
+  tube_status <- rackData$studyID
+  tube_status[!check] <- "OK"
+  tube_status <- factor(tube_status, levels = c("OK", "not_found", "multiple"))
+  
+  rackData %>% 
+    mutate(posRow = posRow,
+           posCol = posCol,
+           tube_status = tube_status)
+  
+  # posRowNum <- as.numeric(posRow)
+  
+  # plotmatrix <- matrix(NA, nrow = nrow, ncol = ncol)
+  # row.names(plotmatrix) <- levels(posRow)
+  # colnames(plotmatrix) <- levels(posCol)
+  
+  rackData %>% 
+    ggplot(aes(x0 = posColNum, 
+               y0 = posRowNum, 
+               x = posColNum,
+               y = posRowNum,
+               r = .45, 
+               fill = tube_status, 
+               label = Tube.ID)) +
+    geom_circle() +
+    geom_text(size = 2) +
+    scale_fill_manual(values = statusColor) +
+    scale_x_continuous(breaks = 1:ncol, labels = levels(posCol)) +
+    scale_y_continuous(breaks = 1:nrow, labels = levels(posRow), trans = reverse_trans()) +
+    # xlim(.5, .5 + ncol) + 
+    # ylim(.5, .5 + nrow) + 
+    coord_equal() 
+}

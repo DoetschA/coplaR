@@ -1,0 +1,26 @@
+{
+    "id": "6BD52B35",
+    "path": "/data/PBE/COPLANT/coplaR/R/readREDCapCSV.R",
+    "project_path": "R/readREDCapCSV.R",
+    "type": "r_source",
+    "hash": "2131938747",
+    "contents": "",
+    "dirty": false,
+    "created": 1730368683605.0,
+    "source_on_save": false,
+    "relative_order": 12,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "0,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1730368518,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1730368518,
+    "read_only": false,
+    "read_only_alternatives": []
+}

@@ -1,0 +1,45 @@
+#' read scanned rack data
+#' 
+#' Imports a whole folder of CSV files containing data from scanned Micronic racks (48-tube boxes).
+#' Retuerns a data.frame of scanned tubes with position in racks.
+#' @param rackScanPath path to folder storing the scanned racks as CSV files
+#' @return data.frame with the parsed data
+#' @export
+#' @examples
+#' # import scan data
+#' scannedBoxData <- readRackscanData(rackScanPath)
+#'  
+
+readRackscanData <- function(rackScanPath){
+  
+  # search for rack scans
+  rackFileList <- list.files(rackScanPath)
+  
+  # initialize rack data matrix
+  allRacksData <- data.frame(
+    tubeID = character(),
+    rackID = character(),
+    tubePos = character(),
+    dateScanned = POSIXct())
+  
+  # import rack data
+  for(scanFile in rackFileList){
+    # determine position of header line
+    fileLines <- readLines(file.path(rackScanPath, scanFile), encoding = "UTF-8")
+    skipLines <- grep("^Tube", fileLines) - 1
+    
+    # import rack data
+    nextRackData <- read.csv(file.path(rackScanPath, scanFile), header=T, sep = ",", skip = skipLines) %>% 
+      dplyr::filter((Tube.Position != "Footer text") & (Status == "Code OK")) %>% 
+      mutate(tubeID = as.character(Tube.ID),
+             rackID = as.character(Rack.ID),
+             tubePos = Tube.Position,
+             dateScanned = parse_date_time(paste0(Date, Time), "%Y%m%d%h%M%s")) %>% 
+      select(tubeID, rackID, tubePos, dateScanned)
+    
+    # append to allRacksData
+    allRacksData <- rbind(allRacksData, nextRackData)
+  }
+  
+  return(allRacksData)
+}

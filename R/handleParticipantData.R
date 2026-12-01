@@ -1,5 +1,7 @@
 #' Combined function for checking and updating participant data with new imports
 #' 
+#' Version 1.1
+#' 
 #' Compares participant data from REDCap with current DB.
 #' There are several options for handling the data:
 #' *check:  data are only compared and potential errors are reported
@@ -78,34 +80,40 @@ handleParticipantData <- function(participantData, participantDB_file, action = 
   }
   
   # check study IDs for duplicates
-  registeredIDs <- intersect(dbPart$study_id, participantData$study_id)
+  alreadyKnownStudyIDs <- intersect(dbPart$study_id, participantData$study_id)
   overlap_diff <- matrix(as.logical(NA), 
-                         nrow = length(registeredIDs),
+                         nrow = length(alreadyKnownStudyIDs),
                          ncol = ncol(dbPart))
   colnames(overlap_diff) <- colnames(dbPart)
   
-  # loop all duplicate entries
-  if(length(registeredIDs) > 0){
-    # report duplicate studyIDs
+  # loop all previouly registered study_ids 
+  if(length(alreadyKnownStudyIDs) > 0){
+    # report previously registered study_ids
     di <- di + 1
     report_list[di] <- paste0("Found ",
-                              as.character(length(registeredIDs)), 
+                              as.character(length(alreadyKnownStudyIDs)), 
                               " studyIDs that were already registered.")
+    i <- 0
     
-    overlap_old <- dbPart[dbPart$study_id %in% registeredIDs,]
-    overlap_new <- participantData[participantData$study_id %in% registeredIDs,]
-    for(i in 1:length(registeredIDs)){
+    previouslyRegisteredData <- dbPart[dbPart$study_id %in% registeredIDs,]
+    currentlyUpdatingData <- participantData[participantData$study_id %in% registeredIDs,]
+    
+    for(id in alreadyKnownStudyIDs){
+      i <- i + 1
       # direct compare
-      overlap_diff[i,] <- diffWithNA(overlap_old[i,], overlap_new[i,])
+      overlap_diff[i, ] <- diffWithNA(
+        previouslyRegisteredData[previouslyRegisteredData$study_id == id, ],
+        currentlyUpdatingData[currentlyUpdatingData$study_id == id, ]
+      )
       
       # report differences
       if(any(overlap_diff[i,])){
         di <- di + 1
         report_list[di] <- paste0("Differences found for studyID ", 
-                                  registeredIDs[i], ": ",
-                                  paste0("(",colnames(overlap_old)[overlap_diff[i,]],
-                                         ",",overlap_old[i, overlap_diff[i,]],
-                                         ",",overlap_new[i, overlap_diff[i,]],
+                                  alreadyKnownStudyIDs[i], ": ",
+                                  paste0("(",colnames(previouslyRegisteredData)[overlap_diff[i,]],
+                                         ",",previouslyRegisteredData[i, overlap_diff[i,]],
+                                         ",",currentlyUpdatingData[i, overlap_diff[i,]],
                                          ")")
         )
       } else {
@@ -129,7 +137,7 @@ handleParticipantData <- function(participantData, participantDB_file, action = 
     system2("cp", paste(participantDB_file, backupFile))
     
     # combine data and save new database
-    participantData <- participantData[!(participantData$study_id %in% registeredIDs), ]
+    participantData <- participantData[!(participantData$study_id %in% alreadyKnownStudyIDs), ]
     joinedData <- rbind(dbPart,
                         participantData)
     saveRDS(joinedData, participantDB_file)

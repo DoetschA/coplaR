@@ -20,12 +20,12 @@ tubeDataFromParticipantData <- function(participantData){
       cols = starts_with("barcode"),
       names_to = "tube_type",
       values_to = "tube_id"
-    ) %>% 
+    ) |> 
     # remove empty barcodes (= no tube available)
-    filter(!is.na(tube_id)) %>% 
+    filter(!is.na(tube_id))  |>  
     # remove the string "barcode_" from tube types
     mutate(labstaff_processing = labstaff,
-           tube_type = factor(substr(tube_type, 9, 14), levels = tube_type_levels)) %>%
+           tube_type = factor(substr(tube_type, 9, 14), levels = tube_type_levels)) |> 
     # add tube specific columns
     mutate(color = fct_collapse(tube_type, 
                                 grey = c("grey1", "grey2", "grey3", "grey4")),
@@ -38,9 +38,14 @@ tubeDataFromParticipantData <- function(participantData){
            tube_position = as.character(NA),
            freezer_rack_id = as.character(NA),
            labstaff_processing = labstaff       
-    ) %>% 
+    )  |>  
     # remove unnecessary participant specific columns
-    select(!c(sample_weight, starts_with("pH"), starts_with("processing"))) %>% 
+    select(!c(labstaff,
+              sample_weight, 
+              starts_with("pH"), 
+              starts_with("processing"),
+              starts_with("water")
+    )) |>  
     # put tube_id column first
     select(tube_id, everything())
   

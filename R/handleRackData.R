@@ -35,7 +35,7 @@ handleRackData <- function(rackScanData,
   
   dataIsClean <- TRUE
   compareColumns <- c("rack_id", "rack_name", "color", "nTubes")
-
+  
   # reporting list
   report_list <- character()  
   di <- 0
@@ -115,7 +115,7 @@ handleRackData <- function(rackScanData,
     thisRackData <- rackScanData %>% filter(rack_id == allRackIDs[i])
     thisRackTubeData <- dbTubeData[dbTubeData$tube_id %in% thisRackData$tube_id, ] |> 
       arrange(tube_id)
-
+    
     # number of tubes in this rack
     newRackMetadata[i, "nTubes"] <- nrow(thisRackData)
     
@@ -143,12 +143,23 @@ handleRackData <- function(rackScanData,
       report_list[di] <- paste0("Rack ", allRackIDs[i],
                                 " contained multiple study centres. Please check!")
     }
-    
-    # were the rack positions already linked before?
-    nTubesRegistered <- sum(knownTubes)
-    linkedTubes <- !is.na(dbTubeData$rack_id[dbTubeData$tube_id %in% rackScanData$tube_id])
-    nTubesLinked <- sum(linkedTubes)
+  }  
+  
+  # were the rack positions already linked before?
+  rackScanData <- rackScanData %>% 
+    mutate(linked = FALSE)
+  for(i in 1:nrow(rackScanData)){
+    current_tube_id <- rackScanData$tube_id[i]
+    if(current_tube_id %in% dbTubeData$tube_id){
+      rackScanData[i, "linked"] <- 
+        !(dbTubeData %>% 
+            filter(tube_id == current_tube_id) %>% 
+            select(rack_id) %>% is.na())
+    }
   }
+  nTubesRegistered <- sum(knownTubes)
+  nTubesLinked <- sum(rackScanData$linked)
+  
   
   # check for already existing rack metadata (potential updates)
   combinedRackData <- rbind(rackMetaData, newRackMetadata)
@@ -220,7 +231,7 @@ handleRackData <- function(rackScanData,
     # don't update or change existing data, if previous entries are found, abort
     if(!dataIsClean){
       if(ignoreErrors){
-        # NOT IMPLEMENTED YET!
+        # NOT IMPLEMENTED YET! Currently errors will just not be entered into the database
       } else {
         stop("There are errors remaining in the data. Please check again!" )  
       }
@@ -229,21 +240,22 @@ handleRackData <- function(rackScanData,
     # backup existing database
     system2("cp", paste(tubeDB_file, backupTubeFile))
     system2("cp", paste(rackDB_file, backupMetadataFile))
-
+    
     # link tubes with racks and rack positions
-    for(i in 1:nTubesRegistered){
-      # in "add" mode, ignore tubes that were already registered
-      if(!linkedTubes[i]){
-        iTube <- which(dbTubeData$tube_id == rackScanData$tube_id[i])
-        
-        dbTubeData[iTube, "rack_id"] <- rackScanData$rack_id[i]
-        dbTubeData[iTube, "tube_position"] <- rackScanData$tube_position[i]
-        # set status to 'stored' and date_stored to current timepoint
-        dbTubeData[iTube, "status"] <- "stored"
-        dbTubeData[iTube, "date_stored"] <- Sys.time()
-      }
+    # in "add" mode, ignore tubes that were already registered or have errors
+    addData <- rackScanData %>% 
+      filter(!linked & status != "error")
+    for(i in 1:nrow(addData)){
       
+      iTube <- which(dbTubeData$tube_id == addData$tube_id[i])
+      
+      dbTubeData[iTube, "rack_id"] <- addData$rack_id[i]
+      dbTubeData[iTube, "tube_position"] <- addData$tube_position[i]
+      # set status to 'stored' and date_stored to current timepoint
+      dbTubeData[iTube, "status"] <- "stored"
+      dbTubeData[iTube, "date_stored"] <- Sys.time()
     }
+    
     
     # combine data minus existing ones
     combinedRackData <- rbind(rackMetaData, newRackMetadata[

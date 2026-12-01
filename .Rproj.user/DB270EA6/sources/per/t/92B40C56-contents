@@ -1,0 +1,120 @@
+# packages markes as essential are used for most analyses and should not be removed!
+
+# raw data processing
+# library(dada2)        # (essential) DNA raw data filtering and denoising
+# library(ShortRead)    # (essential) tools for working with DNA sequences
+# library(DECIPHER)     # (essential) tools for working with DNA sequences (Alignment)
+# library(Biostrings)   # tools for working with DNA sequences
+
+# phylogenetic analysis
+# library(phangorn)     # tools for phylogenetic analysis
+# library(ape)          # tools for phylogenetic analysis
+
+# working with microbiome data
+# library(phyloseq)     # (essential) main package for Phyloseq
+# library(ALDEx2)       # differential abundance analysis for compositional data (statistics for taxa)
+# library(phylosmith)   # some additional features for phyloseq
+# library(psadd)        # some additional features for phyloseq, e.g. plugin for Krona plots
+# library(lefser)      # LEfSE implementation for R
+
+# (bio)statistics
+library(vegan)        # (essential) tools for diversity, PCoS, PERMANOVA etc.
+library(lme4)         # linear mixed models
+library(lmerTest)     # adds P values to linear mixed models (requires lme4)
+# library(nlme)         # linear and non-linear mixed models (including correlation structures)
+# library(ICC)          # intra-class correlation
+# library(psych)       # corr.test function (Correlation with statistics)
+# library(broom)        # includes tidy() to produce more convenient reports of statistical test results
+# library(easystats)    # collection of statistics tools (e.g. normality checks)
+# library(olsrr)        # further normality tests
+# library(qqplotr)      # enhanced qqplots
+
+# visualization tools
+library(ggplot2)      # (essential) main package for figures of all kinds
+library(RColorBrewer) # (essential) extended color palettes
+library(patchwork)    # advanced multi-panel figures
+# library(ggsignif)     # add statistics (significance) to boxplots
+# library(gplots)       # heatmap.2
+# library(GGally)       # pairwise correlations plot
+# library(ggpubr)       # ggscatter function
+library(ggforce)        # additional ggplot functionality
+library(scales)       # e.g inverting scales in ggplot
+
+# misc tools
+library(tidyverse)    # (essential) comprehensive extension to R
+# library(reshape2)     # melt function
+# library(digest)       # create md5 hashes (can be used as ASV ids)
+library(stringr)      # some string operations
+
+# custom own packages
+library(MaxR)         # (essential) collection of custom functions
+library(coplaR)       # collection of scripts to manage COPLANT storage data
+
+# global parameters
+set.seed(1111)
+path_ITS2 <- "fastq/ITS2"      # input files
+path_trnL <- "fastq/trnL"      # input files
+path_V4   <- "fastq/V4"        # input files
+figpath <- "figures/" # figures
+trnL.seqpath <- "/data/db/trnL_db/fasta/trnLGH.dada.fasta"
+trnL.pluspath <- "/data/db/trnL_db/fasta/trnLGH.plus.fasta"
+trnL.plantAligpath <- "/data/db/PlantAligDB/trnL_GH.plantAligDB.fasta"
+trnL.taxpath <- "/data/db/trnL_db/trnL.taxonomy"
+
+
+# custom palettes
+myPalette21 <- create_palette(color_count = 21,)              # phylosmith style color map
+myPalette17 <- c(brewer.pal(9,"Set1"), brewer.pal(8,"Dark2")) # high contrast 17-color palette
+myPalette4 <- c("#00670C", "#FF9138", "#C91629", "#0557D6")   # Color-blind friendly (thanks to Nico Danylec!)
+myPalette2x2 <- c("#FACDCE", "#E41E20", "#D2E3F1", "#377EB8") # two different hues of two colors 
+myShapes <- c(17,2,15,0) # defines shape palette
+
+# ggplot theme 
+theme_set(theme_bw()) # white background in figures
+
+# Initialized master tables (empty)
+
+# stored tubes table
+
+## define factor levels
+color_levels        <- c("blue", "orange", "green", "purple", "grey")
+tube_type_levels    <- c("blue", "orange", "green", "purple",
+                         "grey1", "grey2", "grey3", "grey4")
+status_levels       <- c("processed", "stored", "used", "error")
+errorcode_levels    <- c("duplicate", "update")
+study_centre_levels <- c("berlin", "bonn", "giessen", "heidelberg", 
+                         "jena", "karlsruhe", "regensburg", "wien")
+study_phase_levels  <- c("pilot", "main")
+tubepos_row_levels  <- LETTERS[1:6]
+tubepos_col_levels  <- as.character(1:8)
+rackpos_row_levels  <- LETTERS[1:7]
+rackpos_col_levels  <- as.character(1:7)
+
+
+# resolve command conflicts
+library(conflicted)   # help prevent and resolve command conflicts
+conflicts_prefer(lmerTest::lmer)  # same as original lmer but with P values
+conflicts_prefer(dplyr::rename)
+conflicts_prefer(dplyr::select)
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(stats::sd)
+conflicts_prefer(matrixStats::colMedians)
+conflicts_prefer(base::intersect)
+
+# additional commands and functions
+remove_extra_layer <- function(p_pcoa){
+  # removes an extra layer of plotted symbols in a pcoa plot.
+  p_pcoa$layers <- p_pcoa$layers[-1]
+  return(p_pcoa)
+}
+
+# find difference between vectors including missing values
+diffWithNA <- function(x, y){
+  # returns TRUE, if x and y are different or exactly one of both is missing
+  # returns FALSE, if x and y are identical or both are missing
+  diff <- ifelse(is.na(x) & is.na(y), FALSE,
+                 ifelse(is.na(x) | is.na(y), TRUE,
+                        x != y)
+                 )
+  return(diff)
+}

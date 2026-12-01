@@ -1,0 +1,178 @@
+---
+title: "COPLANT central storage of stool samples"
+output: html_document
+date: "2024-10-09"
+---
+
+At MRI, stool sample aliquots from all participating study centres are stored.
+This script manages the data for the central storage:
+- keeping track of registered samples at study centres
+- keeping track of samples stored in the central storage
+- keeping track of aliquots that were used for measurements
+
+Data sources are 
+- REDCap: registration of samples at study centres and linking studyIDs to tube barcodes
+- Micronic Rackscanner: registration of tubes in racks that were sent to MRI and are registered in the central storage
+
+# Setup
+
+## Paths and Variables
+
+File paths
+
+```{r}
+# data folders
+storagePath <- "./stoolDB"
+rackScanPath <- "./RackScans"
+redcapPath <- "./REDCapData"
+exportPath <- "./dataExport"
+
+# input files
+# main and pilot study data paths are only links to the actual files to allow for multiple versions saved in this folder
+mainStudyFile <- file.path(redcapPath, "main_data.csv")
+pilotStudyFile <- file.path(redcapPath, "pilot_data.csv")
+
+# database files
+participantDataFile <- file.path(storagePath, "participantData.rds")
+tubeDataFile <- file.path(storagePath, "tubeData.rds")
+rackMetadataFile <- file.path(storagePath, "rackMetadata.rds")
+```
+
+## Packages
+
+```{r, echo=FALSE}
+wd_path <- "/data/PBE/COPLANT/Stuhlproben/"
+setwd(wd_path)
+
+# import init and functions
+source(paste0(wd_path, "stoolDB.init.R"))
+source(paste0(wd_path, "stoolDB.functions.R"))
+
+# sessionInfo()
+```
+
+# Setup stoolDB
+
+## initialize DB
+```{r}
+initStoolDB(participantDataFile, tubeDataFile, rackMetadataFile)
+```
+
+## import pilot study data
+Initialize
+```{r}
+# read data
+pilotData <- readREDCapCSV(pilotStudyFile, dateformat = "%d.%M.%Y %H:%M")
+
+# create tube list
+pilotTubes <- tubeDataFromParticipantData(pilotData)
+```
+
+# check data
+```{r}
+# Participants
+pilotData.report <- handleParticipantData(pilotData, participantDataFile, action = "check")
+pilotData.report
+
+# Tubes
+pilotTubeData <- tubeDataFromParticipantData(pilotData) # get tube table
+pilotTubes.report <- handleTubeData(pilotTubes, tubeDataFile, action = "check")
+pilotTubes.report
+```
+
+# add data to DB
+```{r}
+# Participants
+handleParticipantData(pilotData, participantDataFile, action = "add")
+
+# Tubes
+handleTubeData(pilotTubes, tubeDataFile, action = "add")
+```
+
+# main study
+
+## import main study data
+```{r}
+# read data
+mainData <- readREDCapCSV(mainStudyFile, dateformat = "%d.%M.%Y %H:%M")
+
+# create tube list
+mainTubes <- tubeDataFromParticipantData(mainData)
+```
+
+## check data
+```{r}
+# Participants
+mainData.report <- handleParticipantData(mainData, participantDataFile, action = "check")
+mainData.report
+
+# Tubes
+mainTubeData <- tubeDataFromParticipantData(mainData) # get tube table
+mainTubes.report <- handleTubeData(mainTubes, tubeDataFile, action = "check")
+mainTubes.report
+```
+
+## enter new data
+```{r}
+# Participants
+handleParticipantData(mainData, participantDataFile, action = "add")
+
+# Tubes
+handleTubeData(mainTubes, tubeDataFile, action = "add", ignoreErrors = TRUE)
+```
+# link tubes in scanned boxes with REDCap data
+
+Import rack data in the specified folder
+```{r}
+# import scan data
+scannedBoxData <- readRackscanData(rackScanPath)
+```
+
+## check scanned racks data
+```{r}
+handleRackData(scannedBoxData, tubeDataFile, rackMetadataFile, action = "check")
+```
+
+## register scanned racks
+```{r}
+handleRackData(scannedBoxData, tubeDataFile, rackMetadataFile, action = "add")
+```
+
+# reporting on status of storage
+
+## list racks in storage
+```{r}
+showRacks(rackMetadataFile)
+```
+
+
+## list tubes in storage
+
+## list subsets of tubes
+
+filter by study_centre
+
+filter by tube color
+
+filter by processing status
+
+## visualize boxes in freezer
+
+## visualize tubes in box
+
+
+# management of further processing
+```{r}
+
+```
+
+## query box layouts
+```{r}
+
+```
+
+## evaluate current data
+```{r}
+
+```
+

@@ -1,0 +1,12 @@
+Package: coplaR
+Title: collection of scripts to manage COPLANT storage data
+Version: 0.0.2
+Authors@R:
+  person("Andreas", "Doetsch", , "andreas.doetsch@mri.bund.de", role = c("aut", "cre"),
+         comment = c(ORCID = "0000-0001-9086-2584"))
+Description: Samples management of the COPLANT central storage of stool samples.
+Depends: tidyverse
+License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a license
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
