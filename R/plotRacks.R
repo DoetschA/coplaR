@@ -12,6 +12,12 @@
 #' 
   
 plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NULL, showLegend = TRUE){
+  
+  require(ggforce)
+  require(RColorBrewer)
+  require(data.table)
+  
+  
   statusColor <- c("skyblue",
                    "cyan",
                    "green", 
@@ -72,16 +78,26 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
                           selected  = factor("no", levels = c("no", "yes")))
   
   if(show == "status"){
-    useColor <- statusColor
+    wellColor <- statusColor
     fontColor <- statusFontColor
   } else if(show == "color"){
-    useColor <- tubeColor
+    wellColor <- tubeColor
     fontColor <- tubeFontColor
   } else if(show == "tube_type"){
-    useColor <- tubeTypeColor
+    wellColor <- tubeTypeColor
     fontColor <- tubeTypeFontColor
+  } else if(show == "chronological_id"){
+    # determine chronological ID for each tube in the scanned racks
+    rackData <- rackData |> 
+      mutate(chronological_id = as.character(
+        rank(paste0(date_processed, study_id),
+             ties.method = "min"))) 
+    rackData[is.na(rackData$study_id), "chronological_id"] <- NA
+    pal      <- brewer.pal(9, "YlOrRd")
+    wellColor <- colorRampPalette(pal)(length(unique(rackData$chronological_id)))
+    fontColor <- rep("black", length(unique(rackData$chronological_id)))
   } else if(show == "selected"){
-    useColor <- selectedColor
+    wellColor <- selectedColor
     fontColor <- selectedFontColor
     # find selected tubes
     rackData <- rackData |>
@@ -123,6 +139,10 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
             plotRack[plotRack$posRow == row & plotRack$posCol == col, "selected"] <-
               getRackData[getRackData$tube_position == pos, "selected"]
           }
+          if(show == "chronological_id"){
+            plotRack[plotRack$posRow == row & plotRack$posCol == col, "chronological_id"] <-
+              getRackData[getRackData$tube_position == pos, "chronological_id"]
+          }
         }
       }
     }
@@ -140,10 +160,13 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
       as.character()
     
     # define labels to print on tubes in the graph
-    if(!is.null(plotRack$study_id)){
+    if(show == "chronological_id"){
+      plotRack <- plotRack |> 
+        mutate(labels = chronological_id)
+    } else if(!is.null(plotRack$study_id)){
       plotRack <- plotRack |> 
         mutate(labels = paste0(studyID, "\n", tube_id))
-    } else{
+    } else {
       plotRack <- plotRack |> 
         mutate(labels = tube_id)
     }
@@ -162,7 +185,7 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
                  label = labels)) + #tube_id)) + 
       # plot circles
       geom_circle() +
-      scale_fill_manual(values = useColor, na.value = "white") +
+      scale_fill_manual(values = wellColor, na.value = "white") +
       # add text
       geom_text(size = 2.5, aes(color = !!sym(show),)) +
       scale_color_manual(values = fontColor) + 
@@ -175,7 +198,7 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
       ggtitle(paste0("Rack ", rid,", ", thisStudyCentre, ", ", thisColor))
     
     if(!showLegend){
-      pid + theme(legend.position="none")
+      pid <- pid + theme(legend.position="none")
     }
     
     print(pid)
@@ -183,3 +206,4 @@ plotRacks <- function(rackData, rackMetaData, show = "status", selectTubes = NUL
   }
   
 }
+

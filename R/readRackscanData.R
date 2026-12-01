@@ -30,7 +30,7 @@ readRackscanData <- function(rackScanPath){
   # import rack data
   for(scanFile in rackFileList){
     # determine position of header line
-    fileLines <- readLines(file.path(rackScanPath, scanFile), encoding = "latin-1")# UTF-8")
+    fileLines <- readLines(file.path(rackScanPath, scanFile), encoding = "latin-1")
     skipLines <- grep("^Tube", fileLines) - 1
     
     # import rack data

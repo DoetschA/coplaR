@@ -4,20 +4,21 @@
 #' participant with registered tubes and accompanying data.
 #' @param REDCap_file path to file storing the REDCap export data
 #' @param dateformat how dates are stored within the REDCap file. Uses the notation of parse_datetime(). Default: %Y-%m-%d %H:%M
+#' @param sep data column separator (Default "," i.e. CSV format, for tab-separated use "\t")
 #' @return data.frame with the parsed data
-#' @seealso [parse_datetime()]
+#' @seealso [readr::parse_datetime()]
 #' @export
 #' @examples
 #' pilotStudyFile <- "./REDCapData/pilot_data.csv"
 #' readREDCapCSV(pilotStudyFile, dateformat = "%d.%M.%Y %H:%M")
 #'  
 
-readREDCapCSV <- function(REDCap_file, dateformat = "%Y-%m-%d %H:%M"){
+readREDCapCSV <- function(REDCap_file, dateformat = "%Y-%m-%d %H:%M", sep = ","){
   
   
   # read rawdata
   raw <- read.table(file = REDCap_file, 
-                    sep = ",", 
+                    sep = sep, 
                     stringsAsFactors = F,
                     header = T,
                     encoding = "UTF-8") %>% 
@@ -26,7 +27,7 @@ readREDCapCSV <- function(REDCap_file, dateformat = "%Y-%m-%d %H:%M"){
   
   # encoding might include a BOM, which can be read by R under windows.
   # make sure that the BOM will not become part of the column name
-  if(colnames(raw)[1] %in% c("X.U.FEFF.record_id")){# , "ï..record_id", "﻿..record_id")){
+  if(colnames(raw)[1] %in% c("X.U.FEFF.record_id")){# , "ï..record_id", "..record_id")){
     colnames(raw)[1] <- "record_id"  
   }
   
@@ -60,10 +61,7 @@ readREDCapCSV <- function(REDCap_file, dateformat = "%Y-%m-%d %H:%M"){
            starts_with("proc")
     ) %>%
     # include additional variables for later use
-    mutate(sample_weight   = NA*numeric(length = nrow(raw)),
-           pH_value        = NA*numeric(length = nrow(raw)),
-           pH_temperature  = NA*numeric(length = nrow(raw)),
-           water_content_1 = NA*numeric(length = nrow(raw)),
+    mutate(water_content_1 = NA*numeric(length = nrow(raw)),
            water_content_2 = NA*numeric(length = nrow(raw)))
   
   return(parsed)    

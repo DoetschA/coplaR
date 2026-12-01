@@ -19,7 +19,7 @@
 #' scannedBoxData <- readRackscanData(rackScanPath)
 #' # check scanned racks data
 #' handleRackData(scannedBoxData, tubeDB_file, rackDB_file, action = "check")
-#'   e
+#'
 
 handleRackData <- function(rackScanData, 
                            tubeDB_file, 
@@ -28,14 +28,14 @@ handleRackData <- function(rackScanData,
                            ignoreErrors = FALSE){
   
   # check action option
-  if(!(action %in% c("check", "add", "show_rack_status", "show_rack_color", "update")) ){
+  if(!(action %in% c("check", "add", "show_rack_status", "show_rack_color", "show_chronological_id", "update")) ){
     stop("Please use one of these actions: 
-         \"check\", \"add\", \"show_rack_status\", \"show_rack_color\", \"update\"!")
+         \"check\", \"add\", \"show_rack_status\", \"show_rack_color\", \"show_chronological_id\", \"update\"!")
   }
   
   dataIsClean <- TRUE
   compareColumns <- c("rack_id", "rack_name", "color", "nTubes")
-  
+
   # reporting list
   report_list <- character()  
   di <- 0
@@ -115,7 +115,7 @@ handleRackData <- function(rackScanData,
     thisRackData <- rackScanData %>% filter(rack_id == allRackIDs[i])
     thisRackTubeData <- dbTubeData[dbTubeData$tube_id %in% thisRackData$tube_id, ] |> 
       arrange(tube_id)
-    
+
     # number of tubes in this rack
     newRackMetadata[i, "nTubes"] <- nrow(thisRackData)
     
@@ -204,7 +204,7 @@ handleRackData <- function(rackScanData,
   
   # add database information to rack data (e.g. for plotting)
   rackScanData <- dbTubeData %>%
-    select(tube_id, color, tube_type, study_centre, status) %>%
+    select(tube_id, color, tube_type, study_centre, study_id, date_processed, status) %>%
     merge(rackScanData, ., by = "tube_id", all.x = TRUE) %>%
     mutate(status = status.x)
   rackScanData[is.na(rackScanData$status), "status"] <- rackScanData[is.na(rackScanData$status), "status.y"]
@@ -225,6 +225,9 @@ handleRackData <- function(rackScanData,
   } else if(action == "show_rack_color"){
     # display all racks in the current data with tubes colors
     plotRacks(rackScanData, combinedRackData, "tube_type") 
+  } else if(action == "show_chronological_id"){
+    # display all racks with chronological numbering of tubes to detect errors more easily
+    plotRacks(rackScanData, combinedRackData, "chronological_id", showLegend = F) 
   } else if(action == "add"){
     # add new data entries but don't overwrite existing ones
     
@@ -240,7 +243,7 @@ handleRackData <- function(rackScanData,
     # backup existing database
     system2("cp", paste(tubeDB_file, backupTubeFile))
     system2("cp", paste(rackDB_file, backupMetadataFile))
-    
+
     # link tubes with racks and rack positions
     # in "add" mode, ignore tubes that were already registered or have errors
     addData <- rackScanData %>% 
@@ -248,7 +251,7 @@ handleRackData <- function(rackScanData,
     for(i in 1:nrow(addData)){
       
       iTube <- which(dbTubeData$tube_id == addData$tube_id[i])
-      
+        
       dbTubeData[iTube, "rack_id"] <- addData$rack_id[i]
       dbTubeData[iTube, "tube_position"] <- addData$tube_position[i]
       # set status to 'stored' and date_stored to current timepoint

@@ -22,7 +22,7 @@ tubeDataFromParticipantData <- function(participantData){
       values_to = "tube_id"
     ) |> 
     # remove empty barcodes (= no tube available)
-    filter(!is.na(tube_id))  |>  
+    filter(!is.na(tube_id) & !(tube_id == "0"))  |>  
     # remove the string "barcode_" from tube types
     mutate(labstaff_processing = labstaff,
            tube_type = factor(substr(tube_type, 9, 14), levels = tube_type_levels)) |> 

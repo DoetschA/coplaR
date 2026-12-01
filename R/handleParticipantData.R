@@ -1,7 +1,5 @@
 #' Combined function for checking and updating participant data with new imports
 #' 
-#' Version 1.1
-#' 
 #' Compares participant data from REDCap with current DB.
 #' There are several options for handling the data:
 #' *check:  data are only compared and potential errors are reported
@@ -11,8 +9,9 @@
 #' @param participantDB_file path to file with participant data
 #' @param action can be "check" (default), "add" or "update"
 #' @param study_phase can be added to mark data from different phases; either "pilot" or "main" (default)
+#' @param report_differences if previous data exist, should any differences be reported (default) or not?
 #' @return list of report messages
-#' @seealso [readREDCapCSV(), tubeDataFromParticipantData()]
+#' @seealso [readREDCapCSV()], [tubeDataFromParticipantData()]
 #' @export
 #' @examples
 #' # read data
@@ -26,8 +25,16 @@
 #' pilotData.report
 #'  
 
-# multi-purpose function to handle new particpant data
-handleParticipantData <- function(participantData, participantDB_file, action = "check", study_phase = "main"){
+handleParticipantData <- function(participantData,
+                                  participantDB_file,
+                                  action = "check", 
+                                  study_phase = "main",
+                                  report_differences = T){
+
+  require(fs)
+    
+  # detect OS to be able to use the correct command for creating backup files
+  myOS <- .Platform$OS.type
   
   # reporting list
   report_list <- character()  
@@ -95,8 +102,8 @@ handleParticipantData <- function(participantData, participantDB_file, action = 
                               " studyIDs that were already registered.")
     i <- 0
     
-    previouslyRegisteredData <- dbPart[dbPart$study_id %in% registeredIDs,]
-    currentlyUpdatingData <- participantData[participantData$study_id %in% registeredIDs,]
+    previouslyRegisteredData <- dbPart[dbPart$study_id %in% alreadyKnownStudyIDs,]
+    currentlyUpdatingData <- participantData[participantData$study_id %in% alreadyKnownStudyIDs,]
     
     for(id in alreadyKnownStudyIDs){
       i <- i + 1
@@ -107,14 +114,14 @@ handleParticipantData <- function(participantData, participantDB_file, action = 
       )
       
       # report differences
-      if(any(overlap_diff[i,])){
+      if(report_differences & any(overlap_diff[i,])){
         di <- di + 1
         report_list[di] <- paste0("Differences found for studyID ", 
                                   alreadyKnownStudyIDs[i], ": ",
                                   paste0("(",colnames(previouslyRegisteredData)[overlap_diff[i,]],
                                          ",",previouslyRegisteredData[i, overlap_diff[i,]],
                                          ",",currentlyUpdatingData[i, overlap_diff[i,]],
-                                         ")")
+                                         ")", collapse = ", ")
         )
       } else {
         # di <- di + 1
@@ -134,7 +141,7 @@ handleParticipantData <- function(participantData, participantDB_file, action = 
     # add new data entries but don't overwrite existing ones
     
     # backup existing database
-    system2("cp", paste(participantDB_file, backupFile))
+    file_copy(participantDB_file, backupFile)
     
     # combine data and save new database
     participantData <- participantData[!(participantData$study_id %in% alreadyKnownStudyIDs), ]

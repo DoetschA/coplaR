@@ -15,12 +15,17 @@
 
 # multi-purpose function to handle new water content data
 handleWaterData <- function(waterData, participantDB_file, tubeDB_file, rackDB_file, action = "check"){
-  
+
+  require(fs)
+    
   # reporting list
   report_list <- character()  
   di <- 1
   report_list[di] <- paste0(nrow(waterData), 
                             " water data entries found.")
+  
+  # detect OS to be able to use the correct command for creating backup files
+  myOS <- .Platform$OS.type
   
   # filename for backup
   participantBackupFile <- paste0(participantDB_file, ".", 
@@ -52,10 +57,10 @@ handleWaterData <- function(waterData, participantDB_file, tubeDB_file, rackDB_f
             report_list)
     )
   }
-
+  
   # check if tubes are registered with correct status ('stored') 
-  # tube_type and study_id are also included here but not checked, because they are not consistently included in the water data.
-  # if everything is handled with the scripts, there should not be any discrepancies that require checking
+  # if the rack was already reorganised and tubes were processed (lyophilized) before the current scans were stored,
+  # there can be tubes that have water data but were never stored before.
   checkTubes <- waterData |>
     rename(tube_type_w = tube_type,
            study_id_w = study_id) |> 
@@ -69,9 +74,9 @@ handleWaterData <- function(waterData, participantDB_file, tubeDB_file, rackDB_f
   
   if(any(checkTubes$status != "stored")){
     di <- di + 1
-    report_list[di] <- paste0("Found ", nrow(checkTubes),
+    report_list[di] <- paste0("Found ", sum(checkTubes$status != "stored"),
                               " tubes that don't have database status 'stored': ",
-                              paste(checkTubes$tube_id,
+                              paste(checkTubes$tube_id[checkTubes$status != "stored"],
                                     collapse = ",")
     )
   }
@@ -85,10 +90,10 @@ handleWaterData <- function(waterData, participantDB_file, tubeDB_file, rackDB_f
   # handle data according to action
   if(action == "check"){
     # only report check results but otherwise do nothing
-
+    
   } else if(action == "add"){
     # add water data to data base and change tube status
-
+    
     # update participant data base
     n_water <- 0
     for(sid in unique(checkTubes$study_id)){
@@ -199,9 +204,9 @@ handleWaterData <- function(waterData, participantDB_file, tubeDB_file, rackDB_f
     }
     
     # backup existing databases
-    system2("cp", paste(participantDB_file, participantBackupFile))
-    system2("cp", paste(tubeDB_file, tubeBackupFile))
-    system2("cp", paste(rackDB_file, rackBackupFile))
+    file_copy(participantDB_file, participantBackupFile)
+    file_copy(tubeDB_file, tubeBackupFile)
+    file_copy(rackDB_file, rackBackupFile)
     
     # export update to stored database
     saveRDS(dbPartData, participantDB_file)
@@ -210,7 +215,7 @@ handleWaterData <- function(waterData, participantDB_file, tubeDB_file, rackDB_f
     
     di <- di + 1
     report_list[di] <- paste0("Adding water content data for ", n_water, " persons.")
-
+    
   } else if(action == "update"){
     # update field that have change using the new values
     warning("Updating is not implemented yet!")
